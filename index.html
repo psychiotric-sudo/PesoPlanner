@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💸 Peso Planner — Student Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1927;
+    --surface2: #231f35;
+    --border: #2e2a45;
+    --accent: #f7c948;
+    --accent2: #ff6b6b;
+    --green: #4ecb8d;
+    --blue: #6eb5ff;
+    --purple: #b48eff;
+    --text: #ede8ff;
+    --muted: #8b84a8;
+    --danger: #ff6b6b;
+    --warning: #f7c948;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font-main: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-main);
+    font-size: 18px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(180,142,255,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(247,201,72,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 0 16px; }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 28px 0 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .header-left h1 {
+    font-size: clamp(26px, 6vw, 34px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+  .header-left h1 span { color: var(--accent); }
+  .header-sub {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .clock-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 16px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── BALANCE HERO ── */
+  .balance-hero {
+    background: linear-gradient(135deg, var(--surface2) 0%, #1e1b30 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px 22px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .balance-hero::after {
+    content: '₱';
+    position: absolute;
+    right: -10px;
+    bottom: -20px;
+    font-size: 130px;
+    font-weight: 800;
+    color: rgba(247,201,72,0.06);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .balance-label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .balance-amount {
+    font-size: clamp(42px, 10vw, 60px);
+    font-weight: 800;
+    letter-spacing: -2px;
+    color: var(--accent);
+    line-height: 1;
+    margin: 6px 0 4px;
+  }
+  .balance-amount.danger { color: var(--danger); }
+  .balance-amount.warning { color: var(--warning); }
+  .balance-note {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .balance-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .balance-mini {
+    background: rgba(255,255,255,0.04);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .balance-mini-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .balance-mini-val {
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .val-green { color: var(--green); }
+  .val-blue { color: var(--blue); }
+  .val-purple { color: var(--purple); }
+  .val-yellow { color: var(--accent); }
+  .val-red { color: var(--danger); }
+
+  /* ── MEAL SECTION ── */
+  .meal-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-yellow { background: var(--accent); }
+  .dot-green  { background: var(--green); }
+  .dot-blue   { background: var(--blue); }
+  .dot-purple { background: var(--purple); }
+  .dot-red    { background: var(--danger); }
+
+  /* ── INPUTS ── */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .field input[type="number"],
+  .field input[type="text"],
+  .field input[type="date"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+  }
+  input::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .field .hint {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+  .field .hint.over { color: var(--danger); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-main);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.2s;
+    padding: 13px 22px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #0f0e17; width: 100%; }
+  .btn-green   { background: var(--green); color: #0f0e17; width: 100%; }
+  .btn-danger  { background: var(--danger); color: #fff; }
+  .btn-ghost   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  /* ── TOGGLE ROWS ── */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info { flex: 1; }
+  .toggle-name { font-size: 17px; font-weight: 600; }
+  .toggle-amount {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .toggle-switch {
+    position: relative;
+    width: 62px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 34px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--muted);
+    top: 4px; left: 4px;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .toggle-switch input:checked + .toggle-track { background: rgba(78,203,141,0.2); border-color: var(--green); }
+  .toggle-switch input:checked + .toggle-track::after { transform: translateX(28px); background: var(--green); }
+  .toggle-switch input:disabled + .toggle-track { opacity: 0.4; cursor: not-allowed; }
+  .paid-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 9px;
+    border-radius: 50px;
+    background: rgba(78,203,141,0.15);
+    color: var(--green);
+    margin-left: 8px;
+  }
+
+  /* ── LAUNDRY SELECT ── */
+  .laundry-select {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .laundry-option {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: var(--font-main);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .laundry-option.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(247,201,72,0.08);
+  }
+
+  /* ── MISC LIST ── */
+  .misc-list { margin-top: 14px; }
+  .misc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    gap: 10px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .misc-item-info { flex: 1; overflow: hidden; }
+  .misc-item-name { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .misc-item-amount { font-family: var(--font-mono); font-size: 14px; color: var(--danger); }
+  .misc-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .misc-delete:hover { color: var(--danger); background: rgba(255,107,107,0.1); }
+  .misc-add-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    margin-top: 4px;
+    align-items: end;
+  }
+  .misc-add-row input {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    padding: 11px 13px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  .misc-add-row input:focus { border-color: var(--accent); }
+  .misc-add-row input::placeholder { color: var(--muted); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin-top: 10px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .fill-green  { background: var(--green); }
+  .fill-yellow { background: var(--accent); }
+  .fill-red    { background: var(--danger); }
+
+  /* ── SUMMARY TABLE ── */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 16px;
+    gap: 10px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: var(--muted); }
+  .summary-row .value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    text-align: right;
+  }
+
+  /* ── SAVINGS BREAKDOWN ── */
+  .savings-source {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .savings-source:last-child { border-bottom: none; }
+  .savings-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .savings-source-info { flex: 1; }
+  .savings-source-name { font-size: 16px; font-weight: 600; }
+  .savings-source-sub { font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+  .savings-source-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--green); }
+
+  /* ── DEBT SECTION ── */
+  .debt-big {
+    font-size: clamp(32px, 8vw, 46px);
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    color: var(--danger);
+  }
+  .debt-paid { color: var(--green); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    margin-bottom: 16px;
+    gap: 4px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    border: none;
+    border-radius: calc(var(--radius) - 4px);
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-main);
+    font-size: clamp(12px, 3vw, 15px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .tab-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── ALERT / TOAST ── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    width: 90%;
+    max-width: 500px;
+  }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+    width: 100%;
+  }
+  @keyframes toastIn  { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+  .toast.success { border-color: var(--green); }
+  .toast.warning { border-color: var(--warning); }
+  .toast.danger  { border-color: var(--danger); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,14,23,0.88);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    max-width: 420px;
+    width: 100%;
+    animation: fadeIn 0.25s ease;
+  }
+  .modal-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+  .modal-body { color: var(--muted); font-size: 16px; margin-bottom: 22px; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; }
+
+  /* ── NEXT REFRESH ── */
+  .refresh-banner {
+    background: rgba(247,201,72,0.08);
+    border: 1px solid rgba(247,201,72,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── MISC INPUT ROW MOBILE ── */
+  @media (max-width: 440px) {
+    .misc-add-row { grid-template-columns: 1fr; }
+    .misc-add-row .btn { width: 100%; }
+  }
+
+  /* ── SEPARATOR ── */
+  .sep { height: 1px; background: var(--border); margin: 4px 0 16px; }
+
+  .chip {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .chip-warn { background: rgba(247,201,72,0.15); color: var(--accent); }
+  .chip-good { background: rgba(78,203,141,0.15); color: var(--green); }
+  .chip-danger { background: rgba(255,107,107,0.15); color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 18px;
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Peso<br><span>Planner</span></h1>
+      <div class="header-sub" id="headerDate">Loading...</div>
+    </div>
+    <div class="clock-badge" id="clockBadge">--:--</div>
+  </div>
+
+  <!-- REFRESH BANNER -->
+  <div class="refresh-banner" id="refreshBanner">
+    ⏰ <span id="refreshCountdown">Next allowance reset: calculating...</span>
+  </div>
+
+  <!-- BALANCE HERO -->
+  <div class="balance-hero">
+    <div class="balance-label">Weekly Balance</div>
+    <div class="balance-amount" id="heroBalance">₱0.00</div>
+    <div class="balance-note" id="heroNote">—</div>
+    <div id="allowanceBtnWrap"></div>
+    <div class="balance-grid">
+      <div class="balance-mini">
+        <div class="balance-mini-label">Daily Budget</div>
+        <div class="balance-mini-val val-blue" id="heroDailyBudget">₱0</div>
+      </div>
+      <div class="balance-mini">
+        <div class="balance-mini-label">Days Left</div>
+        <div class="balance-mini-val val-purple" id="heroDaysLeft">—</div>
+      </div>
+      <div class="balance-mini">
+        <div class="balance-mini-label">Lunch Limit</div>
+        <div class="balance-mini-val val-yellow" id="heroLunch">₱0</div>
+      </div>
+      <div class="balance-mini">
+        <div class="balance-mini-label">Dinner Limit</div>
+        <div class="balance-mini-val val-green" id="heroDinner">₱0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('today')">Today</button>
+    <button class="tab-btn" onclick="switchTab('expenses')">Expenses</button>
+    <button class="tab-btn" onclick="switchTab('weekly')">Weekly</button>
+    <button class="tab-btn" onclick="switchTab('savings')">Savings</button>
+  </div>
+
+  <!-- ====== TAB: TODAY ====== -->
+  <div class="tab-panel active" id="tab-today">
+
+    <!-- MEAL LOG -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span>Today's Meals</div>
+      <div id="todayMealStatus"></div>
+      <div class="meal-row">
+        <div class="field">
+          <label>🌤 Lunch (₱)</label>
+          <input type="number" id="lunchInput" min="0" placeholder="0" oninput="updateMealHints()">
+          <input type="text" id="lunchNote" placeholder="Lunch note..." style="margin-top:8px; font-size:14px; padding:8px 12px;" class="field input">
+          <div class="hint" id="lunchHint"></div>
+        </div>
+        <div class="field">
+          <label>🌙 Dinner (₱)</label>
+          <input type="number" id="dinnerInput" min="0" placeholder="0" oninput="updateMealHints()">
+          <input type="text" id="dinnerNote" placeholder="Dinner note..." style="margin-top:8px; font-size:14px; padding:8px 12px;" class="field input">
+          <div class="hint" id="dinnerHint"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="logMeals()">💾 Save Today's Meals</button>
+    </div>
+
+    <!-- TRANSPORT -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Transport</div>
+      <div class="balance-mini" style="margin-bottom:14px;">
+        <div class="balance-mini-label">Weekly Transport Budget</div>
+        <div class="balance-mini-val val-blue">₱300</div>
+      </div>
+      <div class="field">
+        <label>Amount Spent on Transport This Week (₱)</label>
+        <input type="number" id="transportInput" min="0" max="300" placeholder="0" oninput="updateTransportHint()">
+        <div class="hint" id="transportHint">Unused amount → Savings</div>
+      </div>
+      <button class="btn btn-green" onclick="logTransport()" id="transportBtn">✅ Save Transport</button>
+      <div id="transportSavedInfo" style="margin-top:12px;"></div>
+    </div>
+
+  </div>
+
+  <!-- ====== TAB: EXPENSES ====== -->
+  <div class="tab-panel" id="tab-expenses">
+
+    <!-- FIXED WEEKLY -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-red"></span>Fixed Weekly Expenses</div>
+      <div class="laundry-select">
+        <button class="laundry-option active" id="laundry120Btn" onclick="setLaundry(120)">Laundry ₱120</button>
+        <button class="laundry-option" id="laundry100Btn" onclick="setLaundry(100)">Laundry ₱100</button>
+      </div>
+      <div id="fixedExpensesList"></div>
+    </div>
+
+    <!-- SPECIAL INCOME (20th) -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-purple"></span>20th Special Income</div>
+      <div id="specialIncomeList"></div>
+    </div>
+
+    <!-- MISC EXPENSES -->
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span>Miscellaneous Expenses</div>
+      <div class="misc-add-row">
+        <input type="text" id="miscName" placeholder="Item name..." maxlength="30">
+        <input type="number" id="miscAmount" placeholder="₱" min="1" style="width:90px;">
+        <button class="btn btn-danger" onclick="addMisc()" style="height:47px;padding:0 16px;">＋</button>
+      </div>
+      <div class="misc-list" id="miscList"></div>
+    </div>
+
+  </div>
+
+  <!-- ====== TAB: WEEKLY ====== -->
+  <div class="tab-panel" id="tab-weekly">
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Weekly Summary</div>
+      <div id="weeklySummary"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span>Food Spending This Week</div>
+      <div id="weeklyFoodLog"></div>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <div class="card-title" style="justify-content:center;"><span class="dot dot-red"></span>Danger Zone</div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:14px;">Reset weekly data and start fresh (allowance not reset)</p>
+      <button class="btn btn-ghost" onclick="confirmReset()" style="width:100%;border-color:var(--danger);color:var(--danger);">🔄 Manual Weekly Reset</button>
+    </div>
+  </div>
+
+  <!-- ====== TAB: SAVINGS ====== -->
+  <div class="tab-panel" id="tab-savings">
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span>Savings Breakdown</div>
+      <div id="savingsBreakdown"></div>
+      <div class="sep"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:17px;font-weight:700;">Total Savings</span>
+        <span class="balance-mini-val val-green" style="font-size:26px;" id="totalSavingsDisplay">₱0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-red"></span>Phone Debt — Cousin</div>
+      <div style="margin-bottom:6px;">
+        <div style="font-size:13px;color:var(--muted);font-family:var(--font-mono);">REMAINING DEBT</div>
+        <div class="debt-big" id="debtRemaining">₱55,000</div>
+      </div>
+      
+      <!-- Monthly Target Indicator -->
+      <div id="debtMonthlyTargetContainer" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="font-size:13px; color:var(--muted); font-family:var(--font-mono);">MONTHLY TARGET: ₱5,000</span>
+          <span id="debtTargetStatus" class="chip">On Track</span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Overall Progress</span>
+          <span id="debtProgress">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill fill-green" id="debtProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;" class="summary-row">
+        <span class="label">Total Paid</span>
+        <span class="value debt-paid" id="debtPaidDisplay">₱0</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">Last Payment</span>
+        <span class="value" id="lastPaymentDisplay" style="color:var(--muted)">—</span>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-green" onclick="payDebtFromSavings()">💸 Pay Cousin from Savings</button>
+      </div>
+      <div id="securedDebtBtnWrap" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Allowance History</div>
+      <div id="allowanceHistoryLog" style="max-height: 200px; overflow-y: auto;"></div>
+    </div>
+
+  </div>
+
+</div><!-- /app -->
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Reminder</div>
+    <div class="modal-body" id="modalBody">—</div>
+    <div class="modal-actions" id="modalActions">
+      <button class="btn btn-primary" onclick="closeModal()">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  CONSTANTS & CONFIG
+// ════════════════════════════════════════════════════
+const DEFAULT_WEEKLY_ALLOWANCE = 1500;
+const TRANSPORT_BUDGET    = 300;
+const RICE_SHARE          = 100;
+const PHONE_DEBT_ORIGINAL = 55000;
+const BONUS_RENT_WATER_ELEC = 2000;
+const BONUS_LAPTOP_PAYMENT  = 3500;
+const CASHIN_FEE          = 15;
+
+// ════════════════════════════════════════════════════
+//  STATE HELPERS
+// ════════════════════════════════════════════════════
+function getState() {
+  const defaults = {
+    // Core balance
+    weeklyAllowance: DEFAULT_WEEKLY_ALLOWANCE,
+    weeklyBalance:   DEFAULT_WEEKLY_ALLOWANCE,
+    weekStartDate:   getThisSundayISO(),
+    lastReceivedWeek: null, // Tracks the Sunday ISO of the last received allowance
+
+    // History
+    allowanceHistory: [], // [{date, amount, type}]
+    mealNotes: {}, // {date: {lunch: '', dinner: ''}}
+
+    // Fixed toggles (weekly)
+    laundryAmount: 120,
+    laundryPaid:   false,
+    ricePaid:      false,
+    weeklySavingsPaid: false,
+    weeklySavingsAmount: 100,
+    // Transport
+    transportLogged: false,
+    transportSpent:  0,
+    transportSaved:  0,
+
+    // Special (20th) toggles
+    laptopPaid:  false,
+    rentPaid:    false,
+    allowance20Paid: false,
+    
+    // Bonus tracking
+    lastBonusWeek:  null, // Track bonus per Sunday-Saturday week
+    lastBonusMonth:  null, // Fallback for month tracking
+
+    // Misc expenses [{id, name, amount, date}]
+    miscExpenses: [],
+    shopeeExpenses: [],
+
+    // Meals [{date, lunch, dinner, lunchNote, dinnerNote}]
+    meals: [],
+
+    // Savings buckets
+    savingsWeeklyLeftover: 0,
+    savingsTransport:      0,
+    savingsMonthly:        0,
+    savingsManual:         0,
+    savingsGoals:          [],
+
+    // Debt
+    debtRemaining: PHONE_DEBT_ORIGINAL,
+    debtTotalPaid: 0,
+    debtMonthlyTarget: 5000,
+    debtPaymentHistory: [], // [{date, amount}]
+    lastPaymentDate: null,
+    savingsSecuredForDebt: 0,
+
+    // Prompt tracking
+    lastLunchPrompt:  null,
+    lastDinnerPrompt: null,
+    lastBonusPromptWeek: null,
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('pesoplanner_v3') || '{}');
+    return Object.assign({}, defaults, saved);
+  } catch { return defaults; }
+}
+
+function saveState(s) {
+  localStorage.setItem('pesoplanner_v3', JSON.stringify(s));
+}
+
+let S = getState();
+
+// ════════════════════════════════════════════════════
+//  DATE / TIME HELPERS
+// ════════════════════════════════════════════════════
+function today() {
+  const d = new Date();
+  return d.toISOString().split('T')[0]; // YYYY-MM-DD
+}
+
+function getThisSundayISO() {
+  const d = new Date();
+  const day = d.getDay(); // 0=Sun
+  d.setDate(d.getDate() - day);
+  return d.toISOString().split('T')[0];
+}
+
+function getTargetSundayISO() {
+  const now = new Date();
+  const day = now.getDay();
+  // If Fri(5), Sat(6), or Sun(0) before 3pm, the "target" or "next" week is the upcoming Sunday
+  if (day === 5 || day === 6 || (day === 0 && now.getHours() < 15)) {
+    const d = new Date();
+    const diff = (day === 0) ? 0 : (7 - day);
+    d.setDate(d.getDate() + diff);
+    return d.toISOString().split('T')[0];
+  }
+  // Otherwise, the target week is the Sunday that just passed
+  return getThisSundayISO();
+}
+
+function getNextSundayDate() {
+  const d = new Date();
+  const day = d.getDay(); // 0=Sun
+  
+  if (day === 0) {
+    if (d.getHours() < 15) {
+      d.setHours(15, 0, 0, 0);
+      return d;
+    } else {
+      d.setDate(d.getDate() + 7);
+      d.setHours(15, 0, 0, 0);
+      return d;
+    }
+  }
+  
+  const daysUntilSun = 7 - day;
+  d.setDate(d.getDate() + daysUntilSun);
+  d.setHours(15, 0, 0, 0);
+  return d;
+}
+
+function daysLeftInWeek() {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  // Week: Sun(0)→Sat(6), reset Sun 3pm
+  // Days remaining from today until Sat (inclusive)
+  return Math.max(1, 7 - day);
+}
+
+function formatPHP(n) {
+  const abs = Math.abs(n);
+  const str = abs.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 ? '-' : '') + '₱' + str;
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ════════════════════════════════════════════════════
+//  AUTO WEEKLY RESET (Sunday 3 PM)
+// ════════════════════════════════════════════════════
+function checkWeeklyReset() {
+  const now = new Date();
+  const thisSun = getThisSundayISO();
+  if (S.weekStartDate !== thisSun && now.getDay() === 0 && now.getHours() >= 15) {
+    performWeeklyReset(true);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  BUDGET CALCULATIONS
+// ════════════════════════════════════════════════════
+function getFixedDeducted() {
+  let total = 0;
+  if (S.laundryPaid)      total += S.laundryAmount;
+  if (S.ricePaid)         total += RICE_SHARE;
+  if (S.weeklySavingsPaid) total += S.weeklySavingsAmount;
+  return total;
+}
+
+function getFoodMiscBalance() {
+  // Weekly balance already has fixed deductions applied live
+  return Math.max(0, S.weeklyBalance);
+}
+
+function getDailyBudget() {
+  const days = daysLeftInWeek();
+  return getFoodMiscBalance() / days;
+}
+
+function getTodayMeals() {
+  return S.meals.find(m => m.date === today()) || null;
+}
+
+function getTodayLunchSpent() {
+  const m = getTodayMeals();
+  return m ? (m.lunch || 0) : 0;
+}
+
+function getTodayDinnerLimit() {
+  const daily = getDailyBudget();
+  const lunch  = getTodayLunchSpent();
+  return Math.max(0, daily - lunch);
+}
+
+function getWeekFoodTotal() {
+  return S.meals.reduce((sum, m) => sum + (m.lunch || 0) + (m.dinner || 0), 0);
+}
+
+function getTotalSavings() {
+  return (S.savingsWeeklyLeftover || 0) + (S.savingsTransport || 0) + (S.savingsMonthly || 0) + (S.savingsManual || 0);
+}
+
+function updateManualSavings() {
+  const input = document.getElementById('totalSavingsInput');
+  const newTotal = parseFloat(input.value) || 0;
+  const calculated = (S.savingsWeeklyLeftover || 0) + (S.savingsTransport || 0) + (S.savingsMonthly || 0);
+  S.savingsManual = newTotal - calculated;
+  saveState(S);
+  renderAll();
+}
+
+// ════════════════════════════════════════════════════
+//  TOGGLE HANDLERS
+// ════════════════════════════════════════════════════
+function toggleFixed(key, amount, inputId) {
+  const chk = document.getElementById(inputId);
+  const newVal = chk.checked;
+  if (newVal) {
+    // Pay: deduct
+    if (S.weeklyBalance < amount) {
+      showToast('⚠️ Not enough balance!', 'danger');
+      chk.checked = false;
+      return;
+    }
+    S[key] = true;
+    S.weeklyBalance -= amount;
+    if (key === 'weeklySavingsPaid') {
+      S.savingsMonthly = (S.savingsMonthly || 0) + amount;
+      showToast(`${formatPHP(amount)} moved to Savings!`, 'success');
+    } else {
+      showToast(`${formatPHP(amount)} deducted for expense`, 'warning');
+    }
+  } else {
+    // Unpay: refund
+    S[key] = false;
+    S.weeklyBalance += amount;
+    if (key === 'weeklySavingsPaid') {
+      S.savingsMonthly = Math.max(0, (S.savingsMonthly || 0) - amount);
+      showToast(`${formatPHP(amount)} returned from Savings`, 'warning');
+    } else {
+      showToast(`${formatPHP(amount)} refunded`, 'success');
+    }
+  }
+  saveState(S);
+  renderAll();
+}
+
+function toggleSpecial(key, amount, inputId, isExpense) {
+  const chk = document.getElementById(inputId);
+  const newVal = chk.checked;
+  if (newVal) {
+    if (isExpense) {
+      if (S.weeklyBalance < amount) {
+        showToast('⚠️ Not enough balance!', 'danger');
+        chk.checked = false;
+        return;
+      }
+      S[key] = true;
+      S.weeklyBalance -= amount;
+      showToast(`${formatPHP(amount)} deducted`, 'warning');
+    } else {
+      // Income
+      S[key] = true;
+      S.weeklyBalance += amount;
+      showToast(`+${formatPHP(amount)} added to balance`, 'success');
+    }
+  } else {
+    if (isExpense) {
+      S[key] = false;
+      S.weeklyBalance += amount;
+      showToast(`${formatPHP(amount)} refunded`, 'success');
+    } else {
+      if (S.weeklyBalance < amount) {
+        showToast('⚠️ Cannot undo — balance too low', 'danger');
+        chk.checked = true;
+        return;
+      }
+      S[key] = false;
+      S.weeklyBalance -= amount;
+      showToast(`${formatPHP(amount)} removed`, 'warning');
+    }
+  }
+  saveState(S);
+  renderAll();
+}
+
+// ════════════════════════════════════════════════════
+//  SPECIAL INCOME (20th) HANDLERS
+// ════════════════════════════════════════════════════
+function getBonusConfig(weekStartDateISO) {
+  const start = new Date(weekStartDateISO + 'T00:00:00');
+  
+  // A week is 7 days: Sunday to Saturday. Check each day for the 20th.
+  let bonusDay = null;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    if (d.getDate() === 20) {
+      bonusDay = d;
+      break;
+    }
+  }
+  
+  if (!bonusDay) return null; // No 20th in this week range
+
+  // Date constants for logic
+  const may20_2026 = new Date(2026, 4, 20); // May 20, 2026
+  
+  let bonusAmount = BONUS_RENT_WATER_ELEC; // Always 2000
+  let includesLaptop = false;
+
+  // Rule: On May 20, 2026 only, include laptop.
+  // Rule: After May 20, 2026, laptop is removed.
+  // We check if the bonus day we found is May 20, 2026 or earlier.
+  // Prompt says: "On May 20, 2026 only: ... + laptop. After May 20, 2026: Laptop payment removed."
+  // This implies laptop exists up to May 20, 2026.
+  if (bonusDay.getTime() <= may20_2026.getTime()) {
+    includesLaptop = true;
+    bonusAmount += BONUS_LAPTOP_PAYMENT; // +3500
+  }
+
+  return {
+    amount: bonusAmount + S.weeklyAllowance,
+    bonusOnly: bonusAmount,
+    includesLaptop: includesLaptop,
+    bonusDayISO: bonusDay.toISOString().split('T')[0]
+  };
+}
+
+function receive20thBonus() {
+  receiveAllowanceManually();
+}
+
+// ════════════════════════════════════════════════════
+//  ALLOWANCE MANUAL RECEIVE
+// ════════════════════════════════════════════════════
+function receiveAllowanceManually() {
+  const targetWeek = getTargetSundayISO();
+  const hasBonusBeenReceivedThisWeek = S.lastBonusWeek === targetWeek;
+  
+  // Check if the week we are receiving for contains a bonus day (the 20th)
+  const config = getBonusConfig(targetWeek);
+  const isBonusWeek = config !== null && !hasBonusBeenReceivedThisWeek;
+  
+  const amountToReceive = isBonusWeek ? config.amount : S.weeklyAllowance;
+  const bonusNote = isBonusWeek ? ` (Includes Bonus: ${formatPHP(config.bonusOnly)})` : "";
+  const bonusDeductions = isBonusWeek ? `<br><span style="color:var(--danger); font-size:12px;">* Rent and Laptop + Cash-In fee will be auto-deducted.</span>` : "";
+
+  const pendingShopee = (S.shopeeExpenses || []).filter(e => e.reserved < e.amount);
+  const totalShopeeNeeded = pendingShopee.reduce((sum, e) => sum + (e.amount - e.reserved), 0);
+  const currentLeftover = Math.max(0, S.weeklyBalance);
+  const shopeeTopUp = Math.max(0, totalShopeeNeeded - currentLeftover);
+  const shopeeNote = shopeeTopUp > 0 ? `<br><span style="color:var(--blue); font-size:12px;">* ${formatPHP(shopeeTopUp)} will be auto-deducted for Shopee top-up.</span>` : "";
+
+  const isEarly = targetWeek > getThisSundayISO();
+  const weekNote = isEarly ? `<br><br><span style="color:var(--accent);">Note: This is an early receipt for the week starting ${formatDate(targetWeek)}.</span>` : "";
+
+  const leftover = S.weeklyBalance;
+  const leftoverMsg = leftover > 0
+    ? `<br><br>Your current leftover ${formatPHP(leftover)} will go to ${totalShopeeNeeded > 0 ? 'Shopee first, then savings' : 'savings'}.`
+    : leftover < 0
+    ? `<br><br>Your current negative balance is ${formatPHP(leftover)}.`
+    : '';
+
+  showModal(
+    '💰 Receive Allowance',
+    `Receive ${formatPHP(amountToReceive)}${bonusNote}?${bonusDeductions}${shopeeNote}${weekNote}${leftoverMsg}`,
+    [
+      { label: 'Confirm', fn: () => { closeModal(); performWeeklyReset(false, isBonusWeek); }, cls: 'btn-primary' },
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' }
+    ]
+  );
+}
+
+function performWeeklyReset(auto = false, includeBonus = false) {
+  const targetWeek = getTargetSundayISO();
+  const nextSat = new Date(targetWeek);
+  nextSat.setDate(nextSat.getDate() + 6);
+  const nextSatISO = nextSat.toISOString().split('T')[0];
+
+  // 1. Prioritize Shopee: Leftover from current balance → Shopee Reservations (Any distance away)
+  const pendingShopee = (S.shopeeExpenses || []).filter(e => e.reserved < e.amount).sort((a,b) => new Date(a.date) - new Date(b.date));
+  let currentLeftover = Math.max(0, S.weeklyBalance);
+  
+  for (let item of pendingShopee) {
+    const needed = item.amount - item.reserved;
+    const canReserve = Math.min(needed, currentLeftover);
+    item.reserved += canReserve;
+    currentLeftover -= canReserve;
+    if (currentLeftover <= 0) break;
+  }
+
+  // 2. Remaining Leftover → General Savings
+  if (currentLeftover > 0) {
+    S.savingsWeeklyLeftover += currentLeftover;
+    S.savingsMonthly += currentLeftover;
+    showToast(`+${formatPHP(currentLeftover)} leftover added to savings!`, 'success');
+  }
+
+  const config = getBonusConfig(targetWeek);
+  const finalAmount = includeBonus ? config.amount : S.weeklyAllowance;
+
+  // Reset weekly fields
+  S.weeklyBalance   = finalAmount;
+  S.weekStartDate   = targetWeek;
+  S.lastReceivedWeek = targetWeek;
+  S.laundryPaid     = false;
+  S.ricePaid        = false;
+  S.weeklySavingsPaid = false;
+  S.laptopPaid      = false;
+  S.rentPaid        = false;
+  S.transportLogged = false;
+  S.transportSpent  = 0;
+  S.transportSaved  = 0;
+
+  // 3. Auto-Deduct Bonus Expenses
+  if (includeBonus) {
+    S.lastBonusWeek = targetWeek;
+    if (config.includesLaptop) {
+      S.laptopPaid = true;
+      S.weeklyBalance -= (BONUS_LAPTOP_PAYMENT + CASHIN_FEE);
+    }
+    S.rentPaid = true;
+    S.weeklyBalance -= BONUS_RENT_WATER_ELEC;
+  }
+
+  // 4. Dynamic Top-up: ONLY if the payment date is in this upcoming week (Sun-Sat)
+  // or if the date has already passed.
+  const dueThisWeek = (S.shopeeExpenses || []).filter(e => e.reserved < e.amount && e.date <= nextSatISO);
+  let shopeeTopUpTotal = 0;
+  for (let item of dueThisWeek) {
+    const needed = item.amount - item.reserved;
+    item.reserved += needed;
+    S.weeklyBalance -= needed;
+    shopeeTopUpTotal += needed;
+  }
+
+  if (shopeeTopUpTotal > 0) {
+    showToast(`Deadline reached: ${formatPHP(shopeeTopUpTotal)} deducted for Shopee`, 'warning');
+  }
+
+  // Add to history
+  S.allowanceHistory.push({
+    date: today(),
+    amount: finalAmount,
+    type: includeBonus ? 'Bonus Allowance' : 'Weekly Allowance'
+  });
+
+  // Keep meals for this new week boundary
+  S.meals = S.meals.filter(m => m.date >= S.weekStartDate);
+
+  saveState(S);
+  renderAll();
+  showToast(`💰 ${includeBonus ? 'Bonus' : 'Allowance'} received for week ${formatDate(targetWeek)}!`, 'success');
+}
+
+function logMeals() {
+  const lunch  = parseFloat(document.getElementById('lunchInput').value) || 0;
+  const dinner = parseFloat(document.getElementById('dinnerInput').value) || 0;
+  const lunchNote = document.getElementById('lunchNote').value.trim();
+  const dinnerNote = document.getElementById('dinnerNote').value.trim();
+  const daily  = getDailyBudget();
+  const total  = lunch + dinner;
+
+  if (total > S.weeklyBalance) {
+    showToast('⚠️ Overspend! Not enough weekly balance.', 'danger');
+    return;
+  }
+
+  const existing = getTodayMeals();
+  if (existing) {
+    S.weeklyBalance += (existing.lunch + existing.dinner);
+    S.meals = S.meals.filter(m => m.date !== today());
+  }
+
+  S.weeklyBalance -= total;
+  S.meals.push({ date: today(), lunch, dinner, lunchNote, dinnerNote });
+
+  if (total > daily) {
+    showToast(`⚠️ Over daily budget by ${formatPHP(total - daily)}`, 'warning');
+  } else {
+    showToast(`Meals saved! ${formatPHP(total)} spent today`, 'success');
+  }
+
+  document.getElementById('lunchInput').value  = '';
+  document.getElementById('dinnerInput').value = '';
+  document.getElementById('lunchNote').value = '';
+  document.getElementById('dinnerNote').value = '';
+  saveState(S);
+  renderAll();
+}
+
+function updateMealHints() {
+  const lunch = parseFloat(document.getElementById('lunchInput').value) || 0;
+  const dinner = parseFloat(document.getElementById('dinnerInput').value) || 0;
+  const daily = getDailyBudget();
+  const total = lunch + dinner;
+
+  const lunchHint = document.getElementById('lunchHint');
+  const dinnerHint = document.getElementById('dinnerHint');
+
+  if (lunch > 0) {
+    const remaining = Math.max(0, daily - lunch);
+    lunchHint.textContent = `Spent: ${formatPHP(lunch)}. Left for dinner: ${formatPHP(remaining)}`;
+  } else {
+    lunchHint.textContent = `Daily budget: ${formatPHP(daily)}`;
+  }
+
+  if (dinner > 0) {
+    const over = total > daily;
+    dinnerHint.textContent = over 
+      ? `⚠️ Over daily budget by ${formatPHP(total - daily)}` 
+      : `Total today: ${formatPHP(total)} (within budget)`;
+    dinnerHint.style.color = over ? 'var(--red)' : 'var(--green)';
+  } else {
+    dinnerHint.textContent = "";
+  }
+}
+
+function updateTransportHint() {
+  const spent = parseFloat(document.getElementById('transportInput').value) || 0;
+  const hint = document.getElementById('transportHint');
+  const saved = Math.max(0, TRANSPORT_BUDGET - spent);
+
+  if (spent > TRANSPORT_BUDGET) {
+    hint.textContent = `⚠️ Over budget by ${formatPHP(spent - TRANSPORT_BUDGET)}`;
+    hint.style.color = 'var(--red)';
+  } else {
+    hint.textContent = `Unused amount → ${formatPHP(saved)} to Savings`;
+    hint.style.color = 'var(--blue)';
+  }
+}
+
+function logTransport() {
+  const input = document.getElementById('transportInput');
+  const spent = parseFloat(input.value) || 0;
+
+  if (S.transportLogged) {
+    S.weeklyBalance += S.transportSaved;
+    S.savingsTransport -= S.transportSaved;
+    S.savingsMonthly -= S.transportSaved;
+  }
+
+  const saved = Math.max(0, TRANSPORT_BUDGET - spent);
+  S.transportLogged = true;
+  S.transportSpent = spent;
+  S.transportSaved = saved;
+
+  S.savingsTransport = (S.savingsTransport || 0) + saved;
+  S.savingsMonthly = (S.savingsMonthly || 0) + saved;
+  S.weeklyBalance -= saved; 
+
+  saveState(S);
+  renderAll();
+  showToast(`Transport logged! Saved ${formatPHP(saved)}`, 'success');
+  input.value = '';
+}
+
+function setLaundry(amount) {
+  S.laundryAmount = amount;
+  saveState(S);
+  renderExpenses();
+  showToast(`Laundry price set to ${formatPHP(amount)}`, 'success');
+}
+
+function addMisc() {
+  const nameInput = document.getElementById('miscName');
+  const amountInput = document.getElementById('miscAmount');
+  const name = nameInput.value.trim();
+  const amount = parseFloat(amountInput.value) || 0;
+
+  if (!name) { showToast('Enter item name', 'danger'); return; }
+  if (amount <= 0) { showToast('Enter valid amount', 'danger'); return; }
+  if (amount > S.weeklyBalance) { showToast('⚠️ Not enough balance!', 'danger'); return; }
+
+  const item = { id: Date.now(), name, amount, date: today() };
+  S.miscExpenses.push(item);
+  S.weeklyBalance -= amount;
+
+  nameInput.value = '';
+  amountInput.value = '';
+  saveState(S);
+  renderAll();
+  showToast(`Added: ${name}`, 'success');
+}
+
+function deleteMisc(id) {
+  const item = S.miscExpenses.find(m => m.id === id);
+  if (!item) return;
+
+  S.weeklyBalance += item.amount;
+  S.miscExpenses = S.miscExpenses.filter(m => m.id !== id);
+
+  saveState(S);
+  renderAll();
+  showToast('Misc item deleted and refunded', 'success');
+}
+
+// ====== SHOPEE FUNCTIONS ======
+function addShopee() {
+  const nameInput = document.getElementById('shopeeName');
+  const amountInput = document.getElementById('shopeeAmount');
+  const dateInput = document.getElementById('shopeeDate');
+  const noteInput = document.getElementById('shopeeNote');
+
+  const name = nameInput.value.trim();
+  const amount = parseFloat(amountInput.value) || 0;
+  const date = dateInput.value;
+  const note = noteInput.value.trim();
+
+  if (!name) { showToast('Enter item name', 'danger'); return; }
+  if (amount <= 0) { showToast('Enter valid amount', 'danger'); return; }
+
+  // Logic: Automatically reserve as much as possible from CURRENT balance
+  const available = Math.max(0, S.weeklyBalance);
+  const reserved = Math.min(amount, available);
+  
+  if (reserved > 0) {
+    S.weeklyBalance -= reserved;
+    showToast(`Reserved ${formatPHP(reserved)} from this week's balance!`, 'success');
+  } else {
+    showToast(`No leftover today. Will pay from next week's allowance.`, 'warning');
+  }
+
+  const item = { 
+    id: Date.now(), 
+    name, 
+    amount, 
+    reserved, 
+    date, 
+    note, 
+    isPaid: false 
+  };
+  
+  if (!S.shopeeExpenses) S.shopeeExpenses = [];
+  S.shopeeExpenses.push(item);
+  
+  saveState(S);
+  renderAll();
+  
+  nameInput.value = ''; amountInput.value = ''; noteInput.value = '';
+}
+
+function deleteShopee(id) {
+  const item = S.shopeeExpenses.find(m => m.id === id);
+  if (!item) return;
+
+  // Refund the reserved amount to weekly balance
+  if (item.reserved > 0 && !item.isPaid) {
+    S.weeklyBalance += item.reserved;
+  }
+  S.shopeeExpenses = S.shopeeExpenses.filter(m => m.id !== id);
+
+  saveState(S);
+  renderAll();
+  showToast('Shopee item removed and reserved funds returned', 'success');
+}
+
+function renderShopeeList() {
+  const list = document.getElementById('shopeeList');
+  if (!list) return;
+  if (!S.shopeeExpenses || S.shopeeExpenses.length === 0) {
+    list.innerHTML = '<div class="empty-state">No shopping expenses yet</div>';
+    return;
+  }
+  
+  const now = new Date();
+  const todayISO = today();
+  
+  list.innerHTML = S.shopeeExpenses.slice().reverse().map(item => {
+    const remaining = item.amount - item.reserved;
+    const pct = Math.round((item.reserved / item.amount) * 100);
+    const isFullyReserved = item.reserved >= item.amount;
+    
+    // Calculate weeks left
+    const targetDate = new Date(item.date + 'T00:00:00');
+    const diffMs = targetDate - now;
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const weeksLeft = Math.max(0, Math.floor(diffDays / 7));
+    
+    let statusLabel = "";
+    if (isFullyReserved) statusLabel = "READY TO PAY ✓";
+    else if (diffDays <= 7) statusLabel = "DEADLINE WEEK (Auto-Pay)";
+    else statusLabel = `${weeksLeft} Weeks to go (Saving Phase)`;
+
+    return `
+      <div class="card" style="margin-bottom:12px; background:var(--surface2); padding:16px; border-left: 4px solid ${isFullyReserved ? 'var(--green)' : diffDays <= 7 ? 'var(--danger)' : 'var(--blue)'}">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+          <div>
+            <div style="font-weight:800; font-size:17px; color:var(--text);">${escapeHTML(item.name)}</div>
+            <div style="font-size:12px; color:var(--muted); font-family:var(--font-mono); margin-top:2px;">Target: ${formatDate(item.date)}</div>
+          </div>
+          <button class="misc-delete" onclick="deleteShopee(${item.id})">✕</button>
+        </div>
+        
+        <div class="progress-wrap" style="margin: 14px 0;">
+          <div class="progress-label">
+            <span style="font-weight:700; color:var(--text);">${statusLabel}</span>
+            <span style="color:${isFullyReserved ? 'var(--green)' : 'var(--blue)'}">${pct}%</span>
+          </div>
+          <div class="progress-bar" style="height:8px; background:rgba(255,255,255,0.05);">
+            <div class="progress-fill ${isFullyReserved ? 'fill-green' : diffDays <= 7 ? 'fill-red' : 'fill-blue'}" style="width:${pct}%"></div>
+          </div>
+        </div>
+
+        <div style="background:rgba(0,0,0,0.2); border-radius:8px; padding:10px; margin-top:10px;">
+          <div style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; font-weight:700;">Dynamic Payment Plan</div>
+          
+          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:13px; margin-bottom:4px;">
+            <span style="color:var(--muted);">Reserved from Leftovers:</span>
+            <span style="color:var(--green); font-weight:700;">+ ${formatPHP(item.reserved)}</span>
+          </div>
+          
+          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:13px;">
+            <span style="color:var(--muted);">${diffDays <= 7 ? 'Final Allowance Top-up:' : 'Upcoming Top-up:'}</span>
+            <span style="color:${remaining > 0 ? (diffDays <= 7 ? 'var(--danger)' : 'var(--warning)') : 'var(--muted)'}; font-weight:700;">
+              ${remaining > 0 ? `+ ${formatPHP(remaining)}` : 'PAID'}
+            </span>
+          </div>
+          
+          <div style="height:1px; background:var(--border); margin:8px 0;"></div>
+          
+          <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:14px; font-weight:800;">
+            <span style="color:var(--text);">Total Budget:</span>
+            <span style="color:var(--accent);">${formatPHP(item.amount)}</span>
+          </div>
+        </div>
+
+        ${item.note ? `<div style="font-size:12px; color:var(--muted); margin-top:10px; font-style:italic; padding-left:4px; border-left:2px solid var(--border);">"${escapeHTML(item.note)}"</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function renderShopeeSuggestion() {
+  const box = document.getElementById('shopeeSuggestionBox');
+  if (!box) return;
+
+  const pending = (S.shopeeExpenses || []).filter(e => e.reserved < e.amount);
+  if (pending.length === 0) {
+    box.innerHTML = '';
+    return;
+  }
+
+  const totalNeeded = pending.reduce((sum, e) => sum + (e.amount - e.reserved), 0);
+  const balance = Math.max(0, S.weeklyBalance);
+
+  box.innerHTML = `
+    <div class="balance-mini" style="background:rgba(110,181,255,0.08); border:1px solid rgba(110,181,255,0.2); padding:16px;">
+      <div class="balance-mini-label" style="color:var(--blue);">🛍 Dynamic Shopee Strategy</div>
+      <div style="font-size:14px; margin-top:6px; line-height:1.4;">
+        ${balance > 0 
+          ? `You have <b>${formatPHP(balance)}</b> leftover. Saving it now reduces the "Force Pay" amount on deadline weeks!` 
+          : `Items not fully reserved will only be auto-paid when they reach their <b>Deadline Week</b>.`}
+      </div>
+      ${balance > 0 ? `<button class="btn btn-primary" style="margin-top:12px; background:var(--blue); color:#0f0e17;" onclick="applySavingsPlan()">Reserve Leftover for Future Items</button>` : ''}
+    </div>
+  `;
+}
+
+function applySavingsPlan() {
+  const pending = (S.shopeeExpenses || []).filter(e => e.reserved < e.amount).sort((a,b) => new Date(a.date) - new Date(b.date));
+  let balance = S.weeklyBalance;
+  let totalReserved = 0;
+
+  for (let item of pending) {
+    const needed = item.amount - item.reserved;
+    const canReserve = Math.min(needed, balance);
+    item.reserved += canReserve;
+    balance -= canReserve;
+    totalReserved += canReserve;
+    if (balance <= 0) break;
+  }
+
+  if (totalReserved > 0) {
+    S.weeklyBalance = balance;
+    saveState(S);
+    renderAll();
+    showToast(`Smart Logic: Reserved ${formatPHP(totalReserved)} for Shopee!`, 'success');
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  SECURE SAVINGS FOR DEBT
+// ════════════════════════════════════════════════════
+function secureForDebt() {
+  const totalSavings = getTotalSavings();
+  const goalAllocated = S.savingsGoals.reduce((sum, g) => sum + (g.saved || 0), 0);
+  const alreadySecured = S.savingsSecuredForDebt || 0;
+  const available = totalSavings - goalAllocated - alreadySecured;
+
+  if (available <= 0) {
+    showToast('No unallocated savings to secure', 'warning');
+    return;
+  }
+
+  showModal(
+    '🔒 Secure Savings',
+    `Amount to reserve for cousin debt?<br><br>Available: ${formatPHP(available)}${alreadySecured > 0 ? `<br>Already secured: ${formatPHP(alreadySecured)}` : ''}<br><br>This money stays in savings — it's just earmarked.`,
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Secure Amount', fn: (val) => {
+          const amount = parseFloat(val);
+          if (isNaN(amount) || amount <= 0) return;
+          if (amount > available) {
+            showToast('⚠️ Exceeds available savings!', 'danger');
+            return;
+          }
+          S.savingsSecuredForDebt = alreadySecured + amount;
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast(`🔒 ${formatPHP(amount)} secured for cousin debt`, 'success');
+        }, cls: 'btn-primary' }
+    ],
+    { type: 'number', placeholder: '₱0.00' }
+  );
+}
+
+function unsecureDebt() {
+  const secured = S.savingsSecuredForDebt || 0;
+  if (secured <= 0) return;
+  showModal(
+    '🔓 Release Secured Savings',
+    `Release ${formatPHP(secured)} back to your general unallocated savings?`,
+    [
+      { label: 'Release', fn: () => {
+          S.savingsSecuredForDebt = 0;
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast('🔓 Secured amount released', 'success');
+        }, cls: 'btn-ghost' },
+      { label: 'Keep Secured', fn: closeModal, cls: 'btn-primary' }
+    ]
+  );
+}
+
+function payDebtFromSavings() {
+  const total = getTotalSavings();
+  if (total <= 0) { showToast('No savings to pay with', 'warning'); return; }
+  if (S.debtRemaining <= 0) { showToast('Debt already paid off! 🎉', 'success'); return; }
+  
+  showModal(
+    '💸 Pay Debt',
+    `How much would you like to pay?<br>Remaining Debt: ${formatPHP(S.debtRemaining)}<br>Available Savings: ${formatPHP(total)}`,
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Pay Now', fn: (val) => {
+          const payment = parseFloat(val);
+          if (isNaN(payment) || payment <= 0) return;
+          if (payment > total) {
+            showToast('⚠️ Cannot pay more than available savings!', 'danger');
+            return;
+          }
+          
+          const finalPayment = Math.min(payment, S.debtRemaining);
+          let remaining = finalPayment;
+          // Deduct from savings buckets
+          if (S.savingsWeeklyLeftover >= remaining) {
+            S.savingsWeeklyLeftover -= remaining; remaining = 0;
+          } else {
+            remaining -= S.savingsWeeklyLeftover; S.savingsWeeklyLeftover = 0;
+          }
+          if (remaining > 0) {
+            if (S.savingsTransport >= remaining) {
+              S.savingsTransport -= remaining; remaining = 0;
+            } else {
+              remaining -= S.savingsTransport; S.savingsTransport = 0;
+            }
+          }
+          if (remaining > 0) {
+            S.savingsMonthly = Math.max(0, S.savingsMonthly - remaining);
+          }
+          
+          S.debtRemaining  = Math.max(0, S.debtRemaining - finalPayment);
+          S.debtTotalPaid += finalPayment;
+          if (!S.debtPaymentHistory) S.debtPaymentHistory = [];
+          S.debtPaymentHistory.push({ date: today(), amount: finalPayment });
+          S.lastPaymentDate = today();
+          S.savingsSecuredForDebt = Math.max(0, (S.savingsSecuredForDebt || 0) - finalPayment);
+          
+          closeModal();
+          showToast(`💸 ${formatPHP(finalPayment)} paid to cousin!`, 'success');
+          if (S.debtRemaining === 0) showModal('🎉 Debt Cleared!', 'You have fully paid off your phone debt of ₱55,000! Amazing work!');
+          saveState(S);
+          renderAll();
+        }, cls: 'btn-green' }
+    ],
+    { type: 'number', value: total.toFixed(2) }
+  );
+}
+
+// ════════════════════════════════════════════════════
+//  SETTINGS & DATA HANDLERS
+// ════════════════════════════════════════════════════
+function updateAllowance() {
+  const input = document.getElementById('allowanceInput');
+  const val = parseFloat(input.value) || DEFAULT_WEEKLY_ALLOWANCE;
+  S.weeklyAllowance = val;
+  saveState(S);
+  showToast(`Allowance updated to ${formatPHP(val)}`, 'success');
+  renderAll();
+}
+
+function promptUpdateWeeklySavings() {
+  if (S.weeklySavingsPaid) {
+    showToast("Cannot change amount while already paid. Uncheck to edit.", "warning");
+    return;
+  }
+  showModal(
+    '💰 Set Weekly Savings',
+    'How much would you like to set aside for savings each week?',
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Update Amount', fn: (val) => {
+          const amount = parseFloat(val);
+          if (isNaN(amount) || amount < 0) return;
+          S.weeklySavingsAmount = amount;
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast(`Weekly savings set to ${formatPHP(amount)}`, 'success');
+        }, cls: 'btn-primary' }
+    ],
+    { type: 'number', value: S.weeklySavingsAmount.toString(), placeholder: '₱0.00' }
+  );
+}
+
+function exportData() {
+  const data = JSON.stringify(S, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `pesoplanner_backup_${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Backup downloaded!', 'success');
+}
+
+function triggerImport() {
+  document.getElementById('importFile').click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      showModal(
+        '📥 Import Data',
+        'Are you sure you want to import this data? This will overwrite all current data.',
+        [
+          { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+          { label: 'Yes, Overwrite', fn: () => {
+              S = imported;
+              saveState(S);
+              window.location.reload();
+            }, cls: 'btn-danger' }
+        ]
+      );
+    } catch {
+      showToast('❌ Invalid JSON file', 'danger');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════════════════════════
+//  RESET
+// ════════════════════════════════════════════════════
+function confirmReset() {
+  showModal('Reset Weekly Data?',
+    `This will reset this week's balance back to ${formatPHP(S.weeklyAllowance)} and clear paid toggles. Your savings and debt data are preserved.`,
+    [
+      { label: '❌ Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: '🔄 Reset', fn: () => { closeModal(); performWeeklyReset(false); }, cls: 'btn-danger' }
+    ]
+  );
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: ALL
+// ════════════════════════════════════════════════════
+function renderAll() {
+  renderHero();
+  renderToday();
+  renderExpenses();
+  renderWeekly();
+  renderSavings();
+  renderAllowanceHistory();
+}
+
+function renderAllowanceHistory() {
+  const logEl = document.getElementById('allowanceHistoryLog');
+  if (!logEl) return;
+  
+  if (!S.allowanceHistory || S.allowanceHistory.length === 0) {
+    logEl.innerHTML = '<div class="empty-state">No history yet</div>';
+    return;
+  }
+  
+  logEl.innerHTML = S.allowanceHistory.slice().reverse().map(h => `
+    <div class="summary-row">
+      <div class="toggle-info">
+        <div class="toggle-name" style="font-size:14px;">${h.type}</div>
+        <div class="toggle-amount" style="font-size:12px;">${formatDate(h.date)}</div>
+      </div>
+      <div class="value val-green" style="font-size:15px;">+${formatPHP(h.amount)}</div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: HERO BALANCES
+// ════════════════════════════════════════════════════
+function renderHero() {
+  const bal    = S.weeklyBalance;
+  const daily  = getDailyBudget();
+  const days   = daysLeftInWeek();
+  const lunch  = daily * 0.5;
+  const todayM = getTodayMeals();
+  const dinnerLim = todayM ? Math.max(0, daily - (todayM.lunch || 0)) : daily * 0.5;
+
+  const hero = document.getElementById('heroBalance');
+  hero.textContent = formatPHP(bal);
+  hero.className = 'balance-amount' + (bal < 100 ? ' danger' : bal < 300 ? ' warning' : '');
+
+  document.getElementById('heroNote').textContent =
+    bal > 0 ? `You have ${formatPHP(bal)} left this week` : '⚠️ Weekly balance is empty';
+  document.getElementById('heroDailyBudget').textContent = formatPHP(daily);
+  document.getElementById('heroDaysLeft').textContent    = `${days} day${days !== 1 ? 's' : ''}`;
+  document.getElementById('heroLunch').textContent       = formatPHP(lunch);
+  document.getElementById('heroDinner').textContent      = formatPHP(dinnerLim);
+
+  const allowanceWrap = document.getElementById('allowanceBtnWrap');
+  const targetWeek = getTargetSundayISO();
+  const hasReceivedForTargetWeek = S.lastReceivedWeek === targetWeek;
+  
+  if (hasReceivedForTargetWeek) {
+    const isNextWeek = targetWeek > getThisSundayISO();
+    allowanceWrap.innerHTML = `
+      <div style="margin-top:10px;display:flex;align-items:center;gap:8px;">
+        <span style="font-family:var(--font-mono);font-size:12px;color:var(--green);">✓ Allowance received ${isNextWeek ? 'early ' : ''}for week ${formatDate(targetWeek)}</span>
+      </div>`;
+  } else {
+    allowanceWrap.innerHTML = `
+      <button class="btn btn-primary" style="margin-top:12px;font-size:15px;padding:11px 20px;" onclick="receiveAllowanceManually()">
+        💰 I Received My Allowance
+      </button>`;
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: TODAY TAB
+// ════════════════════════════════════════════════════
+function renderToday() {
+  const todayM = getTodayMeals();
+  const status = document.getElementById('todayMealStatus');
+
+  if (todayM) {
+    const total = (todayM.lunch || 0) + (todayM.dinner || 0);
+    status.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <span class="chip chip-good">Lunch: ${formatPHP(todayM.lunch || 0)}</span>
+          <span class="chip chip-good">Dinner: ${formatPHP(todayM.dinner || 0)}</span>
+          <span class="chip chip-warn">Total Today: ${formatPHP(total)}</span>
+        </div>
+        ${todayM.lunchNote ? `<div style="font-size:13px; color:var(--muted);"><span style="color:var(--accent);">Lunch:</span> ${escapeHTML(todayM.lunchNote)}</div>` : ''}
+        ${todayM.dinnerNote ? `<div style="font-size:13px; color:var(--muted);"><span style="color:var(--blue);">Dinner:</span> ${escapeHTML(todayM.dinnerNote)}</div>` : ''}
+      </div>`;
+  } else {
+    status.innerHTML = `<p style="color:var(--muted);font-size:14px;margin-bottom:14px;font-family:var(--font-mono);">No meals logged today yet.</p>`;
+  }
+
+  // Transport info
+  const tInfo = document.getElementById('transportSavedInfo');
+  if (S.transportLogged) {
+    tInfo.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="balance-mini"><div class="balance-mini-label">Budget</div><div class="balance-mini-val val-blue">₱300</div></div>
+        <div class="balance-mini"><div class="balance-mini-label">Spent</div><div class="balance-mini-val val-red">${formatPHP(S.transportSpent)}</div></div>
+        <div class="balance-mini"><div class="balance-mini-label">Saved</div><div class="balance-mini-val val-green">${formatPHP(S.transportSaved)}</div></div>
+      </div>`;
+    document.getElementById('transportBtn').textContent = '✏️ Update Transport';
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: EXPENSES TAB
+// ════════════════════════════════════════════════════
+function renderExpenses() {
+  // Laundry buttons
+  document.getElementById('laundry120Btn').className = 'laundry-option' + (S.laundryAmount === 120 ? ' active' : '');
+  document.getElementById('laundry100Btn').className = 'laundry-option' + (S.laundryAmount === 100 ? ' active' : '');
+
+  // Fixed expenses
+  const fixedList = document.getElementById('fixedExpensesList');
+  fixedList.innerHTML = `
+    <div style="margin-bottom:10px; font-weight:700; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); padding-bottom:4px;">Weekly Budgets</div>
+    ${toggleRowHTML('laundryToggle', `Laundry Budget`, `₱${S.laundryAmount}`, S.laundryPaid, S.laundryPaid)}
+    ${toggleRowHTML('riceToggle', 'Rice Budget', '₱100', S.ricePaid, S.ricePaid)}
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Transport Budget</div>
+        <div class="toggle-amount">₱300 <span style="font-size:11px;color:var(--blue); font-weight:normal;">(managed in Today tab)</span></div>
+      </div>
+    </div>
+    
+    <div style="margin-top:20px; margin-bottom:10px; font-weight:700; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); padding-bottom:4px;">Savings & Goals</div>
+    ${toggleRowHTML('weeklySavingsToggle', 'Weekly Savings', `<span style="text-decoration:underline; cursor:pointer;" onclick="promptUpdateWeeklySavings()">${formatPHP(S.weeklySavingsAmount)}</span>`, S.weeklySavingsPaid, false, S.weeklySavingsPaid)}
+  `;
+
+  document.getElementById('laundryToggle').addEventListener('change', () => toggleFixed('laundryPaid', S.laundryAmount, 'laundryToggle'));
+  document.getElementById('riceToggle').addEventListener('change',   () => toggleFixed('ricePaid', RICE_SHARE, 'riceToggle'));
+  document.getElementById('weeklySavingsToggle').addEventListener('change', () => toggleFixed('weeklySavingsPaid', S.weeklySavingsAmount, 'weeklySavingsToggle'));
+
+  // Special income (20th)
+  const now = new Date();
+  const is20th = now.getDate() >= 20;
+  const thisWeek = getThisSundayISO();
+  const hasReceivedForThisWeek = S.lastBonusWeek === thisWeek;
+  const laptopDeadline = new Date('2026-05-21T23:59:59');
+  const showLaptop = now <= laptopDeadline;
+
+  let bonusHTML = '';
+  if (is20th) {
+    if (hasReceivedForThisWeek) {
+      bonusHTML = `<p class="chip chip-good" style="margin-bottom:12px;">✅ Bonus received for this week</p>`;
+    } else {
+      bonusHTML = `
+        <div class="balance-hero" style="padding:16px; margin-bottom:12px; border-color:var(--accent); background:rgba(247,201,72,0.05);">
+          <p style="font-size:14px; margin-bottom:8px; color:var(--accent);">💰 It's Bonus Time (20th+)!</p>
+          <p style="font-size:12px; margin-bottom:12px; color:var(--muted);">Click "Receive Allowance" in the Home tab to credit your bonus.</p>
+        </div>`;
+    }
+  } else {
+    bonusHTML = `<p style="font-family:var(--font-mono);font-size:13px;color:var(--muted);margin-bottom:12px;">
+      ⏳ Bonus activates on the 20th
+    </p>`;
+  }
+
+  const specialList = document.getElementById('specialIncomeList');
+  specialList.innerHTML = `
+    ${bonusHTML}
+    ${showLaptop ? toggleRowHTML('laptopToggle', 'Laptop + Cash-In Fee', '-₱3,515', S.laptopPaid, true, false) : ''}
+    ${toggleRowHTML('rentToggle',       'Rent + Utilities',      '-₱2,000', S.rentPaid,       true,  false)}`;
+
+  if (showLaptop) {
+    document.getElementById('laptopToggle').addEventListener('change', () => toggleSpecial('laptopPaid', (BONUS_LAPTOP_PAYMENT + CASHIN_FEE), 'laptopToggle', true));
+  }
+  document.getElementById('rentToggle').addEventListener('change',        () => toggleSpecial('rentPaid',        BONUS_RENT_WATER_ELEC,  'rentToggle',        true));
+
+  // ====== ONLINE SHOPPING ======
+  let shopeeHTML = `
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Online Shopping / Shopee</div>
+      <div class="field">
+        <label>Item Name</label>
+        <input type="text" id="shopeeName" placeholder="Shopee item..." maxlength="30">
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <div class="field">
+          <label>Amount (₱)</label>
+          <input type="number" id="shopeeAmount" placeholder="0" min="1">
+        </div>
+        <div class="field">
+          <label>Payment Date</label>
+          <input type="date" id="shopeeDate" value="${today()}">
+        </div>
+      </div>
+      <div class="field">
+        <label>Date Range / Note (Optional)</label>
+        <input type="text" id="shopeeNote" placeholder="e.g., Pay on April 20-25">
+      </div>
+      <button class="btn btn-primary" onclick="addShopee()">🛍 Add Shopping Expense</button>
+      <div id="shopeeSuggestionBox" style="margin-top:16px;"></div>
+      <div class="misc-list" id="shopeeList" style="margin-top:16px;"></div>
+    </div>
+  `;
+
+  // Insert Shopee section before Misc Expenses
+  const shopeeContainerId = 'shopeeContainer';
+  let shopeeContainer = document.getElementById(shopeeContainerId);
+  if (!shopeeContainer) {
+    shopeeContainer = document.createElement('div');
+    shopeeContainer.id = shopeeContainerId;
+    const miscCard = document.querySelector('#tab-expenses .card:last-child');
+    miscCard.parentNode.insertBefore(shopeeContainer, miscCard);
+  }
+  shopeeContainer.innerHTML = shopeeHTML;
+  renderShopeeList();
+  renderShopeeSuggestion();
+
+  // Misc list
+  const miscList = document.getElementById('miscList');
+  if (S.miscExpenses.length === 0) {
+    miscList.innerHTML = '<div class="empty-state">No misc expenses yet</div>';
+  } else {
+    miscList.innerHTML = S.miscExpenses.slice().reverse().map(item => `
+      <div class="misc-item">
+        <div class="misc-item-info">
+          <div class="misc-item-name">${escapeHTML(item.name)}</div>
+          <div class="misc-item-amount">-${formatPHP(item.amount)} · ${formatDate(item.date)}</div>
+        </div>
+        <button class="misc-delete" onclick="deleteMisc(${item.id})">✕</button>
+      </div>`).join('');
+  }
+}
+
+function toggleRowHTML(id, name, amount, checked, isExpense = false, disabled = false) {
+  return `
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">${name}${checked ? `<span class="paid-badge">Paid</span>` : ''}</div>
+        <div class="toggle-amount" style="color:${isExpense ? 'var(--danger)' : 'var(--green)'}">${amount}</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="${id}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+        <span class="toggle-track"></span>
+      </label>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: WEEKLY SUMMARY
+// ════════════════════════════════════════════════════
+function renderWeekly() {
+  const miscTotal = S.miscExpenses.reduce((s, m) => s + m.amount, 0);
+  const shopeeTotal = (S.shopeeExpenses || []).reduce((s, m) => s + m.amount, 0);
+  const foodTotal = getWeekFoodTotal();
+  const fixedTotal = getFixedDeducted();
+  const transportSaved = S.transportSaved || 0;
+  const savingsAmount = S.weeklySavingsPaid ? S.weeklySavingsAmount : 0;
+
+  document.getElementById('weeklySummary').innerHTML = `
+    ${summaryRow('Weekly Allowance',      formatPHP(S.weeklyAllowance),         'val-yellow')}
+    ${summaryRow('Fixed Expenses Paid',  '-' + formatPHP(fixedTotal - savingsAmount), 'val-red')}
+    ${summaryRow('Weekly Savings',       '-' + formatPHP(savingsAmount),        'val-green')}
+    ${summaryRow('Food Spending',        '-' + formatPHP(foodTotal),            'val-red')}
+    ${shopeeTotal > 0 ? summaryRow('Shopee Spending', '-' + formatPHP(shopeeTotal), 'val-red') : ''}
+    ${summaryRow('Misc Spending',        '-' + formatPHP(miscTotal),            'val-red')}
+    ${summaryRow('Transport Saved',      '+' + formatPHP(transportSaved),       'val-green')}
+    ${summaryRow('Remaining Balance',    formatPHP(S.weeklyBalance),            S.weeklyBalance < 0 ? 'val-red' : 'val-blue')}
+    ${summaryRow('Safe Daily Budget',    formatPHP(getDailyBudget()),           'val-purple')}
+    ${summaryRow('Days Left in Week',    daysLeftInWeek() + ' days',            'val-purple')}
+    <div class="card" style="margin-top:20px; border-color:var(--border);">
+      <div class="card-title"><span class="dot dot-purple"></span>Settings & Data</div>
+      <div class="field">
+        <label>Adjust Weekly Allowance (₱)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="allowanceInput" value="${S.weeklyAllowance}" style="font-size:16px; padding:8px 12px;">
+          <button class="btn btn-primary" style="width:auto; padding:0 16px;" onclick="updateAllowance()">Update</button>
+        </div>
+        <div class="hint">Applies to future resets</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
+        <button class="btn btn-ghost" onclick="exportData()">📤 Export JSON</button>
+        <button class="btn btn-ghost" onclick="triggerImport()">📥 Import JSON</button>
+        <input type="file" id="importFile" style="display:none" onchange="importData(event)" accept=".json">
+      </div>
+    </div>
+  `;
+
+  // Food log
+  const weekMeals = S.meals.slice().reverse();
+  if (weekMeals.length === 0) {
+    document.getElementById('weeklyFoodLog').innerHTML = '<div class="empty-state">No meals logged this week</div>';
+  } else {
+    document.getElementById('weeklyFoodLog').innerHTML = weekMeals.map(m => `
+      <div style="border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
+        ${summaryRow(formatDate(m.date) + ' Lunch',  formatPHP(m.lunch || 0),  'val-yellow')}
+        ${m.lunchNote ? `<div style="font-size:12px; color:var(--muted); margin-left:10px;">"${escapeHTML(m.lunchNote)}"</div>` : ''}
+        ${summaryRow(formatDate(m.date) + ' Dinner', formatPHP(m.dinner || 0), 'val-blue')}
+        ${m.dinnerNote ? `<div style="font-size:12px; color:var(--muted); margin-left:10px;">"${escapeHTML(m.dinnerNote)}"</div>` : ''}
+      </div>`
+    ).join('');
+  }
+}
+
+function summaryRow(label, value, valClass) {
+  return `<div class="summary-row"><span class="label">${label}</span><span class="value ${valClass}">${value}</span></div>`;
+}
+
+// ════════════════════════════════════════════════════
+//  RENDER: SAVINGS
+// ════════════════════════════════════════════════════
+function renderSavings() {
+  const total = getTotalSavings();
+  const calculated = (S.savingsWeeklyLeftover || 0) + (S.savingsTransport || 0) + (S.savingsMonthly || 0);
+
+  // Savings Breakdown
+  const secured = S.savingsSecuredForDebt || 0;
+  document.getElementById('savingsBreakdown').innerHTML = `
+    ${savingsSourceHTML('dot-yellow', 'Weekly Leftover', 'Unspent allowance at week end', S.savingsWeeklyLeftover)}
+    ${savingsSourceHTML('dot-blue',   'Transport Savings', 'Unused transport budget', S.savingsTransport)}
+    ${savingsSourceHTML('dot-purple', 'Monthly Savings', 'End-of-month balance', S.savingsMonthly)}
+    ${S.savingsManual !== 0 ? savingsSourceHTML('dot-red', 'Manual Adjustment', 'Correction for extra or lack', S.savingsManual) : ''}
+    ${secured > 0 ? savingsSourceHTML('dot-red', '🔒 Secured for Cousin Debt', 'Reserved — do not spend', secured) : ''}
+  `;
+
+  // Savings Goals section
+  let goalsHTML = '';
+  if (S.savingsGoals && S.savingsGoals.length > 0) {
+    goalsHTML = S.savingsGoals.map(g => {
+      const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+      return `
+        <div class="card" style="margin-bottom:12px; background:rgba(255,255,255,0.02);">
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-weight:700;">${g.icon || '🎯'} ${escapeHTML(g.name)}</span>
+            <span style="font-family:var(--font-mono); font-size:14px;">${formatPHP(g.saved)} / ${formatPHP(g.target)}</span>
+          </div>
+          <div class="progress-bar" style="height:6px; margin-bottom:10px;">
+            <div class="progress-fill fill-green" style="width:${pct}%"></div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-ghost" style="flex:1; padding:6px; font-size:13px;" onclick="promptAddGoalFunds(${g.id})">💰 Add Funds</button>
+            <button class="btn btn-ghost" style="width:40px; padding:6px; color:var(--danger);" onclick="deleteGoal(${g.id})">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  } else {
+    goalsHTML = '<div class="empty-state">No active savings goals</div>';
+  }
+
+  const savingsTab = document.getElementById('tab-savings');
+  // Check if we already added the goals container
+  let goalsContainer = document.getElementById('savingsGoalsContainer');
+  if (!goalsContainer) {
+    goalsContainer = document.createElement('div');
+    goalsContainer.id = 'savingsGoalsContainer';
+    // Insert after the first card (Breakdown)
+    savingsTab.insertBefore(goalsContainer, savingsTab.children[1]);
+  }
+  goalsContainer.innerHTML = `
+    <div class="card">
+      <div class="card-title" style="display:flex; justify-content:space-between;">
+        <span><span class="dot dot-yellow"></span>Savings Goals</span>
+        <button class="btn btn-ghost" style="width:auto; padding:4px 10px; font-size:12px;" onclick="promptNewGoal()">＋ New Goal</button>
+      </div>
+      ${goalsHTML}
+    </div>
+  `;
+
+  // Debt secure button
+  const securedWrap = document.getElementById('securedDebtBtnWrap');
+  const securedAmt = S.savingsSecuredForDebt || 0;
+  if (securedAmt > 0) {
+    securedWrap.innerHTML = `
+      <div style="background:rgba(78,203,141,0.08);border:1px solid rgba(78,203,141,0.25);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">🔒 Secured for Cousin</div>
+          <div style="font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--green);">${formatPHP(securedAmt)}</div>
+        </div>
+        <button class="btn btn-ghost" style="width:auto;padding:6px 12px;font-size:13px;color:var(--muted);" onclick="unsecureDebt()">Release</button>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:8px;font-size:14px;padding:10px;" onclick="secureForDebt()">🔒 Add More to Secured</button>`;
+  } else {
+    securedWrap.innerHTML = `
+      <button class="btn btn-ghost" style="font-size:14px;padding:11px;" onclick="secureForDebt()">🔒 Secure Savings for Cousin Debt</button>`;
+  }
+  
+  const totalDisplay = document.getElementById('totalSavingsDisplay');
+  totalDisplay.innerHTML = `
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span style="font-family:var(--font-mono); font-size:26px; color:var(--green);">₱</span>
+      <input type="number" id="totalSavingsInput" value="${total.toFixed(2)}" 
+             style="background:transparent; border:none; border-bottom:2px solid var(--border); color:var(--green); font-family:var(--font-mono); font-size:26px; width:140px; outline:none;"
+             onchange="updateManualSavings()">
+    </div>
+  `;
+
+  // Debt
+  const paid = S.debtTotalPaid || 0;
+  const rem  = S.debtRemaining;
+  const pct  = Math.min(100, Math.round((paid / PHONE_DEBT_ORIGINAL) * 100));
+  document.getElementById('debtRemaining').textContent  = formatPHP(rem);
+  document.getElementById('debtPaidDisplay').textContent = formatPHP(paid);
+  document.getElementById('lastPaymentDisplay').textContent = S.lastPaymentDate ? formatDate(S.lastPaymentDate) : '—';
+  document.getElementById('debtProgress').textContent   = pct + '%';
+  const bar = document.getElementById('debtProgressBar');
+  bar.style.width = pct + '%';
+  bar.className = 'progress-fill ' + (pct >= 75 ? 'fill-green' : pct >= 40 ? 'fill-yellow' : 'fill-red');
+
+  // Monthly Target Status
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+  const paidThisMonth = S.debtPaymentHistory
+    .filter(p => p.date >= monthStart)
+    .reduce((sum, p) => sum + p.amount, 0);
+  
+  const statusEl = document.getElementById('debtTargetStatus');
+  const target = S.debtMonthlyTarget || 5000;
+  if (paidThisMonth >= target) {
+    statusEl.textContent = 'On Track';
+    statusEl.className = 'chip chip-good';
+  } else {
+    const diff = target - paidThisMonth;
+    statusEl.textContent = `${formatPHP(diff)} Behind`;
+    statusEl.className = 'chip chip-danger';
+  }
+  document.getElementById('debtMonthlyTargetContainer').querySelector('span').innerHTML = 
+    `MONTHLY TARGET: <span style="cursor:pointer; text-decoration:underline;" onclick="updateDebtTarget()">${formatPHP(target)}</span>`;
+}
+
+function updateDebtTarget() {
+  showModal(
+    '🎯 Set Debt Target',
+    'Set your monthly debt payment target (₱):',
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Set Target', fn: (val) => {
+          const newTarget = parseFloat(val);
+          if (isNaN(newTarget) || newTarget <= 0) return;
+          S.debtMonthlyTarget = newTarget;
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast(`Monthly target set to ${formatPHP(newTarget)}`, 'success');
+        }, cls: 'btn-primary' }
+    ],
+    { type: 'number', value: S.debtMonthlyTarget || 5000 }
+  );
+}
+
+// ════════════════════════════════════════════════════
+//  SAVINGS GOALS HANDLERS
+// ════════════════════════════════════════════════════
+function promptNewGoal() {
+  showModal(
+    '🎯 New Goal',
+    'Goal Name (e.g., New Shoes):',
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Next', fn: (name) => {
+          if (!name) return;
+          showModal(
+            '🎯 New Goal',
+            `Target Amount for "${name}" (₱):`,
+            [
+              { label: 'Back', fn: () => promptNewGoal(), cls: 'btn-ghost' },
+              { label: 'Next', fn: (targetVal) => {
+                  const target = parseFloat(targetVal);
+                  if (isNaN(target) || target <= 0) return;
+                  showModal(
+                    '🎯 New Goal',
+                    `Emoji Icon for "${name}" (optional):`,
+                    [
+                      { label: 'Skip', fn: () => {
+                          S.savingsGoals.push({ id: Date.now(), name, target, saved: 0, icon: "🎯" });
+                          saveState(S); renderAll(); closeModal(); showToast('New goal created!', 'success');
+                        }, cls: 'btn-ghost' },
+                      { label: 'Create Goal', fn: (icon) => {
+                          S.savingsGoals.push({ id: Date.now(), name, target, saved: 0, icon: icon || "🎯" });
+                          saveState(S); renderAll(); closeModal(); showToast('New goal created!', 'success');
+                        }, cls: 'btn-primary' }
+                    ],
+                    { type: 'text', value: '🎯' }
+                  );
+                }, cls: 'btn-primary' }
+            ],
+            { type: 'number', placeholder: '₱0.00' }
+          );
+        }, cls: 'btn-primary' }
+    ],
+    { type: 'text', placeholder: 'Enter goal name...' }
+  );
+}
+
+function promptAddGoalFunds(id) {
+  const goal = S.savingsGoals.find(g => g.id === id);
+  if (!goal) return;
+  
+  const total = getTotalSavings();
+  const available = total - S.savingsGoals.reduce((sum, g) => sum + g.saved, 0);
+  
+  showModal(
+    '💰 Add Funds',
+    `Amount to add to "${goal.name}"?<br>(Available unallocated: ${formatPHP(available)})`,
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Add Funds', fn: (val) => {
+          const amount = parseFloat(val);
+          if (isNaN(amount) || amount <= 0) return;
+          if (amount > available) {
+            showToast("⚠️ Not enough unallocated savings!", "danger");
+            return;
+          }
+          goal.saved += amount;
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast(`Added ${formatPHP(amount)} to ${goal.name}`, "success");
+        }, cls: 'btn-primary' }
+    ],
+    { type: 'number', placeholder: '₱0.00' }
+  );
+}
+
+function deleteGoal(id) {
+  showModal(
+    '🗑 Delete Goal',
+    'Are you sure you want to delete this goal? All saved progress will be returned to your general savings.',
+    [
+      { label: 'Cancel', fn: closeModal, cls: 'btn-ghost' },
+      { label: 'Delete', fn: () => {
+          S.savingsGoals = S.savingsGoals.filter(g => g.id !== id);
+          saveState(S);
+          renderAll();
+          closeModal();
+          showToast('Goal deleted', 'success');
+        }, cls: 'btn-danger' }
+    ]
+  );
+}
+
+function savingsSourceHTML(dotClass, name, sub, amount) {
+  return `
+    <div class="savings-source">
+      <span class="savings-dot ${dotClass}"></span>
+      <div class="savings-source-info">
+        <div class="savings-source-name">${name}</div>
+        <div class="savings-source-sub">${sub}</div>
+      </div>
+      <div class="savings-source-val">${formatPHP(amount || 0)}</div>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════════
+//  CLOCK + DATE
+// ════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours().toString().padStart(2,'0');
+  const m = now.getMinutes().toString().padStart(2,'0');
+  document.getElementById('clockBadge').textContent = `${h}:${m}`;
+
+  const opts = { weekday:'long', month:'long', day:'numeric' };
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('en-PH', opts);
+
+  // Next Sunday 3 PM countdown
+  const nextSun = getNextSundayDate();
+  const diff = nextSun - now;
+  if (diff > 0) {
+    const dd = Math.floor(diff / 86400000);
+    const hh = Math.floor((diff % 86400000) / 3600000);
+    const mm = Math.floor((diff % 3600000) / 60000);
+    document.getElementById('refreshCountdown').textContent =
+      `Next reset: ${dd}d ${hh}h ${mm}m — Sunday 3:00 PM`;
+  } else {
+    document.getElementById('refreshCountdown').textContent = 'Allowance reset is due!';
+  }
+
+  checkWeeklyReset();
+  checkBonusPrompt(now);
+  checkTimePrompts(now);
+}
+
+// ════════════════════════════════════════════════════
+//  BONUS PROMPT (20th)
+// ════════════════════════════════════════════════════
+function checkBonusPrompt(now) {
+  const is20th = now.getDate() >= 20;
+  const targetWeek = getTargetSundayISO();
+  const hasReceivedForThisWeek = S.lastBonusWeek === targetWeek;
+
+  if (is20th && !hasReceivedForThisWeek && S.lastBonusPromptWeek !== targetWeek) {
+    S.lastBonusPromptWeek = targetWeek;
+    saveState(S);
+    showModal('💰 20th Bonus!', "It's the 20th! Your bonus is available. Please use the 'Receive Allowance' button in the Home tab to credit it.", [
+      { label: 'Go to Home', fn: () => { closeModal(); switchTab('today'); }, cls: 'btn-primary' },
+      { label: 'Later', fn: closeModal, cls: 'btn-ghost' }
+    ]);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  TIME PROMPTS (1 PM lunch, 9 PM dinner)
+// ════════════════════════════════════════════════════
+function checkTimePrompts(now) {
+  const h = now.getHours();
+  const todayStr = today();
+  const todayM   = getTodayMeals();
+
+  // Lunch prompt at 13:00
+  if (h >= 13 && S.lastLunchPrompt !== todayStr && (!todayM || todayM.lunch === undefined)) {
+    S.lastLunchPrompt = todayStr;
+    saveState(S);
+    showModal('🌤 Lunch Time!', "It's past 1 PM. Don't forget to log your lunch spending in the Today tab!", [
+      { label: 'Log Now', fn: () => { closeModal(); switchTab('today'); }, cls: 'btn-primary' },
+      { label: 'Skip', fn: closeModal, cls: 'btn-ghost' }
+    ]);
+  }
+
+  // Dinner prompt at 21:00
+  if (h >= 21 && S.lastDinnerPrompt !== todayStr && (!todayM || todayM.dinner === undefined)) {
+    S.lastDinnerPrompt = todayStr;
+    saveState(S);
+    showModal('🌙 Dinner Time!', "It's 9 PM. Don't forget to log your dinner spending!", [
+      { label: 'Log Now', fn: () => { closeModal(); switchTab('today'); }, cls: 'btn-primary' },
+      { label: 'Skip', fn: closeModal, cls: 'btn-ghost' }
+    ]);
+  }
+}
+
+// ════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const tabs = ['today','expenses','weekly','savings'];
+    b.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + name);
+  });
+  if (name === 'weekly')  renderWeekly();
+  if (name === 'savings') renderSavings();
+}
+
+// ════════════════════════════════════════════════════
+//  MODAL SYSTEM
+// ════════════════════════════════════════════════════
+function showToast(msg, type = 'success') {
+  showModal(type.toUpperCase(), msg);
+}
+
+function showModal(title, body, actions = null, inputConfig = null) {
+  document.getElementById('modalTitle').textContent = title;
+  
+  const bodyEl = document.getElementById('modalBody');
+  bodyEl.innerHTML = body;
+
+  if (inputConfig) {
+    const inputWrapper = document.createElement('div');
+    inputWrapper.className = 'field';
+    inputWrapper.style.marginTop = '16px';
+    
+    const input = document.createElement('input');
+    input.type = inputConfig.type || 'text';
+    input.id = 'modalInput';
+    input.value = inputConfig.value || '';
+    input.placeholder = inputConfig.placeholder || '';
+    input.className = 'field input';
+    input.style.width = '100%';
+    
+    inputWrapper.appendChild(input);
+    bodyEl.appendChild(inputWrapper);
+    
+    // Auto focus
+    setTimeout(() => input.focus(), 100);
+  }
+
+  const actionsEl = document.getElementById('modalActions');
+  actionsEl.innerHTML = '';
+  
+  if (actions) {
+    actions.forEach(a => {
+      const btn = document.createElement('button');
+      btn.className = `btn ${a.cls}`;
+      btn.style.flex = '1';
+      btn.textContent = a.label;
+      btn.onclick = () => {
+        const inputVal = document.getElementById('modalInput') ? document.getElementById('modalInput').value : null;
+        a.fn(inputVal);
+      };
+      actionsEl.appendChild(btn);
+    });
+  } else {
+    actionsEl.innerHTML = '<button class="btn btn-primary" onclick="closeModal()">Got it</button>';
+  }
+  
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+// ════════════════════════════════════════════════════
+//  UTILITY
+// ════════════════════════════════════════════════════
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════
+checkWeeklyReset();
+renderAll();
+updateClock();
+setInterval(updateClock, 30000); // update every 30s
+</script>
+</body>
+</html>
